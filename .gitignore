@@ -1,0 +1,7 @@
+node_modules/
+exe/
+分享/
+舊版/
+*.bundle.js
+*.blend1
+.env

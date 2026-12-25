@@ -1,0 +1,19 @@
+// 房間裡飄著的東西：泡泡、花瓣、星星……圖都是當場畫的，一次只有十幾個，不花力氣
+const TAU = Math.PI * 2, make = (f) => { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.translate(48, 48); f(g); return c; }, path = (g, l) => { g.beginPath(); l.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fill(); };
+const star = (g, r) => path(g, Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * TAU - Math.PI / 2, q = i % 2 ? r * 0.45 : r; return [Math.cos(a) * q, Math.sin(a) * q]; }));
+// 名字: [畫法, 多大, 幾秒, 往下 -1／往上 1／飄著 0]
+const AIR = {
+  泡泡: [(g) => { const k = g.createRadialGradient(-10, -12, 4, 0, 0, 42); k.addColorStop(0, 'rgba(255,255,255,.1)'); k.addColorStop(0.75, 'rgba(180,225,255,.22)'); k.addColorStop(1, 'rgba(235,205,255,.85)'); g.fillStyle = k; g.beginPath(); g.arc(0, 0, 41, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(-16, -18, 9, 5, -0.7, 0, TAU); g.fill(); }, 0.15, 9, 1],
+  花瓣: [(g) => { g.fillStyle = '#f6b3c4'; g.beginPath(); g.moveTo(0, 38); g.bezierCurveTo(-42, 8, -26, -36, -5, -34); g.lineTo(0, -24); g.lineTo(5, -34); g.bezierCurveTo(26, -36, 42, 8, 0, 38); g.fill(); }, 0.085, 10, -1],
+  落葉: [(g) => { g.fillStyle = '#d9803a'; g.beginPath(); g.moveTo(0, -42); g.quadraticCurveTo(36, -4, 0, 34); g.quadraticCurveTo(-36, -4, 0, -42); g.fill(); g.strokeStyle = '#9c5424'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -30); g.lineTo(0, 44); g.stroke(); }, 0.1, 9, -1],
+  雪花: [(g) => { const k = g.createRadialGradient(0, 0, 4, 0, 0, 40); k.addColorStop(0, '#ffffff'); k.addColorStop(0.5, 'rgba(255,255,255,.85)'); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(-48, -48, 96, 96); }, 0.075, 10, -1],
+  星星: [(g) => { g.shadowColor = '#ffd97a'; g.shadowBlur = 16; g.fillStyle = '#ffe48f'; star(g, 32); }, 0.1, 7, 0],
+  螢火蟲: [(g) => { const k = g.createRadialGradient(0, 0, 2, 0, 0, 46); k.addColorStop(0, '#fbffd8'); k.addColorStop(0.2, '#d8f56a'); k.addColorStop(1, 'rgba(190,240,80,0)'); g.fillStyle = k; g.fillRect(-48, -48, 96, 96); }, 0.12, 8, 0],
+  愛心: [(g) => { g.fillStyle = '#f07a96'; path(g, Array.from({ length: 40 }, (_, i) => { const t = (i / 40) * TAU; return [(16 * Math.sin(t) ** 3) * 2.2, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 2.2]; })); }, 0.09, 8, 1],
+  音符: [(g) => { g.fillStyle = '#5a6fb8'; g.beginPath(); g.ellipse(-12, 28, 15, 11, -0.4, 0, TAU); g.fill(); g.fillRect(-1, -36, 6, 64); g.beginPath(); g.moveTo(2, -36); g.quadraticCurveTo(34, -24, 24, 4); g.quadraticCurveTo(24, -14, 3, -18); g.fill(); }, 0.12, 8, 1],
+};
+export function makeAir(name, { things, V, w, h, d }) { // 每一刻叫一次
+  const q = AIR[name]; if (!q) return () => {}; const img = make(q[0]), [, big, life, way] = q; let next = 0, first = true, live = 0;
+  const one = (skip = 0) => { const r = () => Math.random(), len = life * (0.8 + r() * 0.5), x = (r() - 0.5) * (w - 0.4), z = -0.3 - r() * (d - 0.6), y = way < 0 ? h - 0.15 : way ? 0.1 + r() * 0.3 : 0.4 + r() * (h - 0.9), a = r() * 6, s = big * (0.7 + r() * 0.6), go = way ? ((h - 0.3) / len) * way : 0, turn = way < 0 ? 0.5 + r() : 0; const at = (t) => V(Math.max(-w / 2 + 0.05, Math.min(w / 2 - 0.05, x + 0.16 * Math.sin(t * 0.9 + a) + (way ? 0 : 0.2 * Math.sin(t * 0.5 + a * 2)))), Math.max(0.04, y + go * (t + skip) + (way ? 0 : 0.12 * Math.sin(t * 1.1 + a))), z + 0.08 * Math.cos(t * 0.8 + a)); live++; setTimeout(() => { live--; }, (len - skip) * 1000); things.fly(img, at, len - skip, (t) => s * Math.max(0.01, Math.min(1, t * 2, (len - skip - t) * 2)) * (way ? 1 : 0.75 + 0.25 * Math.sin(t * 4 + a)), turn); };
+  return (dt) => { if (first) { first = false; for (let i = 0; i < 8; i++) one(Math.random() * life * 0.6); } if ((next -= dt) > 0 || live > 15) return; next = 0.5 + Math.random() * 0.5; one(); };
+}
