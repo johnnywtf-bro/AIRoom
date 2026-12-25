@@ -34,7 +34,7 @@ let turn = 0; export function answer(text) { // 你寫好的回話：最長、�
   const t = plain(text); let best = null; for (const q of of('talk')) for (const w of q.hear) { const k = plain(w); if (k && q.say.length && (q.exact ? t === k : t.includes(k)) && (!best || k.length > best.n)) best = { q, n: k.length }; } if (!best) return null; const l = best.q.say; return { say: call(l[turn++ % l.length]), feel: best.q.feel, move: best.q.move };
 }
 export const call = (t) => { const p = me.all.find((q) => q.you); return t.replaceAll('{你}', p?.you || '你').replaceAll('{她}', me.who); }; // 句子裡寫 {你} 會換成你的稱呼
-export const tail = (t) => { const p = me.all.find((q) => q.tail); return p && Math.random() < p.often && !t.includes(p.tail) ? t.replace(/(的|呢|吧|嗎|呀|喔|哦|啊|啦|嘛)?([。！？!?～~…]*)$/, (_a, e = '', q) => `${/[嗎]/.test(e) || (e === '的' && p.tail[0] !== '的') ? e : ''}${p.tail}${q}`) : t; };
+export const tail = (t) => { const p = me.all.find((q) => q.tail); return p && Math.random() < p.often && !t.includes(p.tail) && !/([？?]|[嗎呢])[～~…]*$/.test(t) && t.replace(/[。！!～~…]+$/, '').slice(-1) !== p.tail[0] ? t.replace(/(的|呢|吧|嗎|呀|喔|哦|啊|啦|嘛)?([。！？!?～~…]*)$/, (_a, e = '', q) => `${/[嗎]/.test(e) || (e === '的' && p.tail[0] !== '的') ? e : ''}${p.tail}${q}`) : t; };
 // 造型：先調色，再換成你重畫的圖
 import { PARTS } from './kinds.js';
 export function tintArt(img, { h, s, l }) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
